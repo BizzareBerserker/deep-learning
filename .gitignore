@@ -1,3 +1,6 @@
 /data
 *.npz
 .vscode
+/results
+/model
+.*

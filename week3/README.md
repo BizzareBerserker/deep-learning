@@ -1,0 +1,9 @@
+- 其他Attention: 
+    - Group Query Attention, 提出让多个Query共享一组Key头和Value头来节省显存的KV cache，理论上其表达能力会略低于原始的Multi-Head Self-Attention。实际效果上GQA完美平衡了显存和推理成本，成为所有LLM的首选。
+    - 稀疏注意力和线性注意力。稀疏注意力让Token只和自己附近的token计算注意力，线性注意力则通过核函数等技巧近似代替Softmax，将复杂度从O(N^2)降低到O(N). 实际的LLM中由于近似计算导致精度损失，很少有LLM选择使用稀疏或线性注意力。
+    - FlashAttention. 一种硬件感知的注意力机制，通过在I/O层面进行优化，充分利用GPU的分块计算和重计算技术减少GPU与高速缓存之间的数据搬运，从而显著提高注意力计算的效率。几乎所有现代大模型都使用它进行训练和推理的底层加速。
+- LLM使用LayerNorm而非BatchNorm：对于输入数据`[batch_size, seq_len, d_model]`
+    - BN对于每一个`d`，跨越`B,L`维度计算均值和方差，然后对每个`d`进行归一化
+    - LN对于每一个`l`，跨越`D`维度计算均值和方差，然后对每一个`l`进行归一化
+    - 在Transformers中，NLP任务的每一序列长度通常不同，<PAD>token用于填充到固定长度。使用BN会导致在计算统计量时把<PAD>token也统计进去，污染统计信息，导致训推不一致。
+    - BN在训练时使用当前Batch的统计量，推理时使用训练时积累的“全局滑动平均值”。对于动态长度的文本，BN同样会导致训推表现不一致。
